@@ -2,5 +2,6 @@
   "name": "భీమవరం",
   "description": "భీమవరం పట్టణం మరియు పరిసర ప్రాంతాల తాజా వార్తలు.",
   "color": "#f11728",
-  "order": 1
+  "order": 2,
+  "parent": "bhimavaram"
 }
