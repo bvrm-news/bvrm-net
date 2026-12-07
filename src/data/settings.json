@@ -41,7 +41,7 @@
   "telegram_channel": "",
   "visitor_counter": {
     "show": false,
-    "start": 0
+    "start": 57
   },
   "join_team": {
     "show": true,
