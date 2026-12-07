@@ -1,0 +1,443 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Newsroom admin panel — Sveltia CMS (https://sveltiacms.app/en/docs)
+#  Every "Save" in the admin commits to GitHub; your host rebuilds the site
+#  automatically (about a minute). No server, no database, no monthly bill.
+# ─────────────────────────────────────────────────────────────────────────────
+
+backend:
+  name: github
+  repo: YOUR-GITHUB-USERNAME/news-portal
+  branch: main
+
+site_url: https://bvrm-net.pages.dev
+display_url: https://bvrm-net.pages.dev
+logo_url: /favicon.svg
+
+# Site-wide uploads (logo, author photos). Story images are stored inside each story's folder.
+media_folder: /public/uploads
+public_folder: /uploads
+
+# Uploaded photos are converted to WebP and capped at 2400px before they are committed.
+media_libraries:
+  default:
+    config:
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 2400
+          height: 2400
+
+# Web addresses for stories are the date and time: /news/20260919-1632/. Nothing to type, and the link
+# stays short when it is shared on WhatsApp. `timezone: local` keeps it on local time instead of UTC;
+# Sveltia adds "-1" by itself if two stories land in the same minute.
+slug:
+  encoding: ascii
+  clean_accents: false
+  sanitize_replacement: '-'
+  timezone: local
+
+collections:
+  # ─────────────────────────────────────────────────────────── Stories
+  - name: articles
+    label: Stories
+    label_singular: Story
+    icon: newspaper
+    description: News articles, video stories and features.
+    folder: src/content/articles
+    path: '{{slug}}/index'
+    slug: '{{year}}{{month}}{{day}}-{{hour}}{{minute}}'
+    media_folder: ''
+    public_folder: ''
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    # Sveltia's ternary needs single quotes inside, so this line is double-quoted YAML.
+    summary: "{{draft | ternary('🔴 Draft — ', '')}}{{title}}"
+    sortable_fields:
+      fields: [date, title, category]
+      default:
+        field: date
+        direction: descending
+    view_filters:
+      - { label: Featured, field: featured, pattern: true }
+      - { label: Breaking, field: breaking, pattern: true }
+      - { label: Drafts, field: draft, pattern: true }
+    view_groups:
+      - { label: Category, field: category }
+    fields:
+      - { label: Headline, name: title, widget: string }
+      - label: Summary
+        name: excerpt
+        widget: text
+        required: false
+        hint: One or two sentences shown under the headline and in story cards.
+      - label: Category
+        name: category
+        widget: relation
+        collection: categories
+        value_field: '{{slug}}'
+        search_fields: [name]
+        display_fields: [name]
+      - label: Author
+        name: author
+        widget: relation
+        default: bvrm-desk
+        collection: authors
+        value_field: '{{slug}}'
+        search_fields: [name]
+        display_fields: [name]
+        required: false
+      - { label: Publish date, name: date, widget: datetime, default: '{{now}}', input_timezone: Asia/Kolkata, output_utc: true }
+      - { label: Cover image, name: cover, widget: image, required: false, choose_url: true }
+      - label: Alt text
+        name: cover_alt
+        widget: string
+        required: false
+        hint: Describe the photo for readers using screen readers.
+      - { label: Caption / Photo credit, name: cover_caption, widget: string, required: false }
+      - label: More photos (up to 3)
+        name: photos
+        widget: list
+        required: false
+        max: 3
+        summary: '{{fields.caption}}'
+        hint: Add up to 3 extra photos shown in a gallery row below the story.
+        fields:
+          - { label: Photo, name: image, widget: image }
+          - { label: Caption / Photo credit, name: caption, widget: string, required: false }
+      - label: YouTube video
+        name: youtube
+        widget: string
+        required: false
+        hint: Paste any YouTube link. It becomes the lead video and the story appears in Videos.
+      - label: Facebook video / reel
+        name: facebook
+        widget: string
+        required: false
+        hint: Paste a Facebook video or reel link. Used as the lead video if YouTube is empty, and appears in Videos.
+      - label: Audio file (upload MP3)
+        name: audio_file
+        widget: file
+        required: false
+        media_folder: /public/uploads/audio
+        public_folder: /uploads/audio
+        hint: 'Recommended: upload an MP3 file here (up to 20 MB). Shows a Listen button on cards and plays in the persistent bottom player.'
+      - label: Or Audio link (Google Drive)
+        name: audio
+        widget: string
+        required: false
+        hint: 'Paste a public Google Drive link (Share → Anyone with the link) if you cannot upload an MP3 directly.'
+      - { label: Tags, name: tags, widget: list, required: false }
+      - label: Featured
+        name: featured
+        widget: boolean
+        default: false
+        hint: Featured stories lead the homepage and the "Most read" list.
+      - label: Breaking news
+        name: breaking
+        widget: boolean
+        default: false
+        hint: Shows the story in the "Breaking" ticker on every page.
+      - label: Draft
+        name: draft
+        widget: boolean
+        default: false
+        hint: Drafts are saved but hidden from the live site.
+      - { label: Story, name: body, widget: markdown }
+
+  # ─────────────────────────────────────────────────────── Web stories
+  - name: webstories
+    label: Web stories
+    label_singular: Web story
+    icon: auto_stories
+    description: Tap-through photo stories (AMP Web Stories, eligible for Google Discover).
+    folder: src/content/webstories
+    path: '{{slug}}/index'
+    slug: '{{year}}{{month}}{{day}}-{{hour}}{{minute}}'
+    media_folder: ''
+    public_folder: ''
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    summary: "{{draft | ternary('🔴 Draft — ', '')}}{{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default:
+        field: date
+        direction: descending
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Publish date, name: date, widget: datetime, default: '{{now}}', input_timezone: Asia/Kolkata, output_utc: true }
+      - label: Cover (portrait 9:16)
+        name: cover
+        widget: image
+        required: false
+        hint: Tall photo shown first. If empty, the first slide's photo is used.
+      - label: Slides
+        name: slides
+        widget: list
+        min: 1
+        fields:
+          - { label: Portrait photo, name: image, widget: image }
+          - { label: Heading, name: heading, widget: string, required: false }
+          - { label: Text, name: text, widget: text, required: false }
+          - { label: Credit, name: credit, widget: string, required: false }
+      - label: Link to full story
+        name: link
+        widget: string
+        required: false
+        hint: Optional, e.g. /news/your-story/ — shown as a "Read the full story" button on the last slide.
+      - { label: Draft, name: draft, widget: boolean, default: false }
+
+  # ─────────────────────────────────────────────────────── Categories
+  - name: categories
+    label: Sections
+    label_singular: Section
+    icon: category
+    folder: src/content/categories
+    create: true
+    delete: true
+    extension: json
+    format: json
+    identifier_field: name
+    slug: '{{fields._slug}}'
+    summary: '{{name}}'
+    sortable_fields: [order, name]
+    fields:
+      - { label: Name, name: name, widget: string }
+      - { label: Description, name: description, widget: text, required: false }
+      - { label: Accent colour, name: color, widget: color, required: false }
+      - label: Menu position
+        name: order
+        widget: number
+        value_type: int
+        default: 10
+        hint: Lower numbers appear first in the menu and on the homepage.
+      - label: Parent section
+        name: parent
+        widget: relation
+        collection: categories
+        value_field: '{{slug}}'
+        search_fields: [name]
+        display_fields: [name]
+        required: false
+        hint: Optional. For sub-sections inside a main section (e.g. districts inside a state).
+
+  # ──────────────────────────────────────────────────────────── Authors
+  - name: authors
+    label: Authors
+    label_singular: Author
+    icon: person
+    folder: src/content/authors
+    create: true
+    delete: true
+    extension: json
+    format: json
+    identifier_field: name
+    slug: '{{fields._slug}}'
+    media_folder: /public/uploads/authors
+    public_folder: /uploads/authors
+    fields:
+      - { label: Name, name: name, widget: string }
+      - { label: Role, name: role, widget: string, required: false }
+      - { label: Short bio, name: bio, widget: text, required: false }
+      - { label: Photo, name: avatar, widget: image, required: false }
+      - { label: X / Twitter URL, name: x, widget: string, required: false }
+
+  # ─────────────────────────────────────────────────────────────── Pages
+  - name: pages
+    label: Pages
+    label_singular: Page
+    icon: description
+    description: Static pages such as About, Contact and Privacy — linked in the footer.
+    folder: src/content/pages
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    slug: '{{fields._slug}}'
+    media_folder: /public/uploads/pages
+    public_folder: /uploads/pages
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Description, name: description, widget: text, required: false }
+      - { label: Content, name: body, widget: markdown }
+
+  # ────────────────────────────────────────────────────── Site settings
+  - name: settings
+    label: Settings
+    icon: settings
+    files:
+      - name: site
+        label: Site settings
+        file: src/data/settings.json
+        fields:
+          - { label: Theme, name: theme, widget: hidden, default: classic }
+          - label: Interface language
+            name: language
+            widget: select
+            options:
+              - { label: తెలుగు (Telugu), value: te }
+              - { label: English, value: en }
+              - { label: हिन्दी (Hindi), value: hi }
+          - { label: Site name, name: site_title, widget: string }
+          - { label: Tagline, name: tagline, widget: string }
+          - { label: Description (for Google/SEO), name: description, widget: text }
+          - label: Logo
+            name: logo
+            widget: image
+            required: false
+            hint: Optional. Without a logo, the site name is shown as a styled text logo.
+          - { label: Brand colour, name: brand_color, widget: color }
+          - label: Social media links
+            name: social
+            widget: object
+            hint: Paste full links to your pages/channels. Empty fields hide that icon.
+            fields:
+              - { label: Facebook page, name: facebook, widget: string, required: false, hint: 'e.g. https://www.facebook.com/yourpage' }
+              - { label: Instagram, name: instagram, widget: string, required: false, hint: 'e.g. https://www.instagram.com/yourname' }
+              - { label: YouTube channel, name: youtube, widget: string, required: false, hint: 'e.g. https://www.youtube.com/@yourchannel' }
+              - { label: X (Twitter), name: x, widget: string, required: false }
+              - { label: WhatsApp, name: whatsapp, widget: string, required: false, hint: 'e.g. https://wa.me/919000000000' }
+          - label: Follower counts
+            name: follow
+            widget: object
+            collapsed: true
+            hint: Sidebar follow box with Facebook, Instagram and YouTube counts. Social links above must be filled.
+            fields:
+              - { label: Show this box, name: show, widget: boolean, default: true }
+              - { label: Facebook followers, name: facebook, widget: string, required: false, hint: 'e.g. 12.5K or 12,500' }
+              - { label: Instagram followers, name: instagram, widget: string, required: false, hint: 'e.g. 8.2K' }
+              - { label: YouTube subscribers, name: youtube, widget: string, required: false, hint: 'Auto-fetched if channel and API key below are filled' }
+              - { label: YouTube views, name: youtube_views, widget: string, required: false, hint: 'Auto-fetched if channel and API key below are filled' }
+              - label: YouTube channel (for live counts)
+                name: youtube_channel
+                widget: string
+                required: false
+                hint: Channel handle (@yourchannel) or channel ID (starts with UC). Leave blank to show manual counts above.
+              - label: YouTube API key
+                name: youtube_api_key
+                widget: string
+                required: false
+                hint: Free YouTube Data API v3 key from Google Cloud. Restrict it to your domain (HTTP referrer) since it is public in page source.
+          - label: Subscribe popup
+            name: subscribe_popup
+            widget: object
+            collapsed: true
+            hint: Asks readers to follow your YouTube, Facebook and Instagram channels after opening the site.
+            fields:
+              - { label: Show popup, name: show, widget: boolean, default: false }
+              - { label: Delay (seconds), name: delay, widget: number, default: 6, value_type: int, min: 0, max: 60 }
+              - { label: Snooze after closing (days), name: days, widget: number, default: 7, value_type: int, min: 1, max: 90 }
+              - { label: Popup title, name: title, widget: string, required: false, hint: 'Optional override for the default title.' }
+              - { label: Popup message, name: text, widget: string, required: false, hint: 'Optional override for the default text.' }
+          - label: Site URL
+            name: site_url
+            widget: string
+            hint: Your live address, e.g. https://bvrm-net.pages.dev — used for sharing links, RSS and the sitemap.
+          - { label: Date format (locale), name: locale, widget: string, default: te-IN, hint: 'e.g. te-IN, en-IN, hi-IN' }
+          - { label: Time zone, name: timezone, widget: string, default: Asia/Kolkata }
+          - label: Copy protection
+            name: protect_content
+            widget: boolean
+            default: false
+            hint: Disables text selection, image dragging and right-click copy on the site.
+          - { label: Show breaking ticker, name: show_ticker, widget: boolean, default: true }
+          - { label: Ticker label, name: ticker_label, widget: string, default: బ్రేకింగ్, hint: 'Short label on the left of the ticker strip (e.g. Breaking or బ్రేకింగ్).' }
+          - label: Custom ticker lines
+            name: ticker_text
+            widget: list
+            required: false
+            max: 5
+            field: { label: Line, name: line, widget: string }
+            hint: 'Optional slogans or announcements (up to 5) that scroll alongside breaking headlines.'
+          - label: Breaking strip colour
+            name: ticker_color
+            widget: color
+            required: false
+            hint: Leave blank to use the brand colour, or pick a custom strip colour.
+          - { label: WhatsApp channel link, name: whatsapp_channel, widget: string, required: false }
+          - { label: Telegram link, name: telegram_channel, widget: string, required: false }
+          - label: Visitor counter
+            name: visitor_counter
+            widget: object
+            collapsed: true
+            hint: 'Shows total unique daily visitors in the footer.'
+            fields:
+              - { label: Show counter, name: show, widget: boolean, default: false }
+              - { label: Starting offset, name: start, widget: number, value_type: int, min: 0, default: 0, required: false }
+          - label: Join our team
+            name: join_team
+            widget: object
+            collapsed: true
+            hint: 'Reporter application page. Paste a Google Form link to enable /join-our-team/ across the site.'
+            fields:
+              - { label: Show page, name: show, widget: boolean, default: true }
+              - { label: Google Form URL, name: form_url, widget: string, required: false, hint: 'Use the full docs.google.com/forms/... link to embed the form directly on the site.' }
+              - { label: Page title, name: title, widget: string, required: false }
+              - { label: Page intro text, name: text, widget: string, required: false }
+          - { label: Auto-delete old stories after N days, name: auto_delete_days, widget: number, value_type: int, min: 0, required: false, hint: 'Stories older than N days are deleted nightly (newest 20 always stay). 0 = never delete.' }
+          - label: App links
+            name: app
+            widget: object
+            fields:
+              - { label: Google Play URL, name: play_store, widget: string, required: false }
+              - { label: App Store URL, name: app_store, widget: string, required: false }
+              - { label: Android APK link, name: android_apk, widget: string, required: false, hint: 'Direct download, e.g. /download/app.apk' }
+          - label: Thoughts of the day
+            name: quotes
+            widget: list
+            required: false
+            field: { label: Quote, name: quote, widget: text }
+            hint: One is shown each day, in rotation.
+          - label: Donations (UPI)
+            name: donate
+            widget: object
+            fields:
+              - { label: UPI ID, name: upi_id, widget: string, required: false, hint: 'e.g. yourname@okaxis — leave empty to hide the donation box.' }
+              - { label: Payee name, name: payee_name, widget: string, required: false }
+              - { label: Message, name: note, widget: text, required: false }
+          - { label: Footer note, name: footer_note, widget: text, required: false }
+      - name: ads
+        label: Ads
+        file: src/data/ads.json
+        fields:
+          - label: Ads
+            name: ads
+            widget: list
+            required: false
+            summary: '{{fields.name}} · {{fields.placement}}'
+            hint: Upload any ad image size (banner, square or tall). Multiple ads in the same placement stack or rotate as a slideshow.
+            fields:
+              - { label: Name (internal), name: name, widget: string, hint: 'e.g. Local Sponsor — Banner' }
+              - { label: Active, name: active, widget: boolean, default: true, hint: 'Uncheck to hide without deleting.' }
+              - label: Placement
+                name: placement
+                widget: select
+                default: top
+                options:
+                  - { label: 'Top — below header on every page', value: top }
+                  - { label: 'Home — between sections on homepage', value: home }
+                  - { label: 'Story — inside article below cover', value: story }
+                  - { label: 'After story — at the end of article', value: after-story }
+                  - { label: 'Sidebar — right column on desktop, bottom on mobile', value: sidebar }
+                  - { label: 'Bottom — above footer on every page', value: bottom }
+              - label: Order
+                name: order
+                widget: number
+                required: false
+                value_type: int
+                min: 1
+                hint: Display order within the same placement (1 first). Blank goes last.
+              - label: Slide show
+                name: slide
+                widget: boolean
+                default: false
+                required: false
+                hint: Rotate ads in this placement every 5 seconds instead of stacking them.
+              - { label: Ad image, name: image, widget: image, required: false }
+              - { label: Target link, name: link, widget: string, required: false, hint: 'e.g. https://wa.me/919000000000 or website URL.' }
+              - { label: Ad HTML code (Google AdSense, etc.), name: code, widget: text, required: false, hint: 'Optional HTML snippet instead of an image.' }

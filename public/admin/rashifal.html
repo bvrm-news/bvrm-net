@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Daily Horoscope · Admin</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <style>
+      :root {
+        --bg: #fbf6ee;
+        --card: #fff;
+        --text: #1d1a16;
+        --muted: #635c52;
+        --line: #eadfce;
+        --accent: #b45309;
+        --accent-soft: #fdf0dc;
+        --ok: #15803d;
+        --warn: #b45309;
+        font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: #3b2208;
+        color: #fff;
+      }
+      header a {
+        color: #fff;
+        text-decoration: none;
+        font-weight: 600;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.14);
+        white-space: nowrap;
+      }
+      header h1 {
+        flex: 1;
+        margin: 0;
+        font-size: 18px;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 20px 16px 60px;
+        display: grid;
+        gap: 18px;
+      }
+      .step {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px 18px 20px;
+      }
+      .step h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      .num {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        flex: none;
+      }
+      .step p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      .date {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        font-weight: 700;
+      }
+      .date input {
+        min-height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font: inherit;
+      }
+      textarea {
+        width: 100%;
+        min-height: 170px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        font: 14px/1.6 inherit;
+        font-family: inherit;
+        color: var(--text);
+        background: #fffdf9;
+        resize: vertical;
+      }
+      #answer {
+        min-height: 240px;
+        background: #fff;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      button,
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 22px;
+        font: 700 15px/1 inherit;
+        font-family: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .secondary {
+        background: var(--accent-soft);
+        color: #78350f;
+      }
+      .big {
+        min-height: 52px;
+        font-size: 17px;
+        padding: 0 26px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .status {
+        margin-top: 10px;
+        font-weight: 600;
+      }
+      .status.ok {
+        color: var(--ok);
+      }
+      .status.bad {
+        color: #b91c1c;
+      }
+      .signs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .sign {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .sign.found {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .fields {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .field {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: #fffdf9;
+      }
+      .field__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .field__head button {
+        min-height: 32px;
+        padding: 0 12px;
+        font-size: 13px;
+        background: var(--accent-soft);
+        color: #78350f;
+      }
+      .field__value {
+        margin-top: 4px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .warn {
+        color: var(--warn);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .tip {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Daily Horoscope</h1>
+      <a href="./">← Admin Panel</a>
+    </header>
+
+    <main>
+      <section class="step">
+        <h2><span class="num">1</span>Copy this prompt</h2>
+        <label class="date">Date: <input type="date" id="day" /></label>
+        <p>Today's date and full horoscope format are already included in the prompt.</p>
+        <textarea id="prompt" readonly></textarea>
+        <div class="row">
+          <button type="button" class="primary" id="copy-prompt">Copy Prompt</button>
+        </div>
+        <div class="status" id="copy-status" role="status"></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">2</span>Paste into ChatGPT or Gemini</h2>
+        <p>No extra text needed — just paste the prompt and send.</p>
+        <div class="row">
+          <a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a>
+          <a class="btn secondary" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini</a>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">3</span>Paste the full AI response here</h2>
+        <p>Use the AI's <b>Copy</b> button and paste the full reply below. All 12 signs should turn green.</p>
+        <textarea id="answer" placeholder="## మేషం (Aries)&#10;…"></textarea>
+        <div class="signs" id="signs"></div>
+        <div class="status" id="parse-status" role="status"></div>
+        <div class="fields" id="fields" hidden></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">4</span>Open in Admin Editor</h2>
+        <p>Opens a new story with headline, summary, section, tags, and all 12 zodiac signs prefilled.</p>
+        <button type="button" class="primary big" id="fill" disabled>Open in Admin Editor →</button>
+        <p class="tip">Optionally add a cover image, review the content, and click <b>Save</b>.</p>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const SIGNS = [
+        ['మేషం', 'మేష', 'मेष', 'Aries'],
+        ['వృషభం', 'వృషభ', 'वृषभ', 'Taurus'],
+        ['మిథునం', 'మిథున', 'मिथुन', 'Gemini'],
+        ['కర్కాటకం', 'కర్కాటక', 'कर्क', 'Cancer'],
+        ['సింహం', 'సింహ', 'सिंह', 'Leo'],
+        ['కన్య', 'కన్యా', 'कन्या', 'Virgo'],
+        ['తుల', 'తులా', 'तुला', 'Libra'],
+        ['వృశ్చికం', 'వృశ్చిక', 'वृश्चिक', 'Scorpio'],
+        ['ధనుస్సు', 'ధను', 'धनु', 'Sagittarius'],
+        ['మకరం', 'మకర', 'मकर', 'Capricorn'],
+        ['కుంభం', 'కుంభ', 'कुंभ', 'Aquarius'],
+        ['మీనం', 'మీన', 'मीन', 'Pisces'],
+      ];
+      let site = 'our news website';
+      let siteLang = 'te';
+      let timeZone = 'Asia/Kolkata';
+      let categories = [];
+      let story = null;
+
+      const today = () => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const chosenDate = () => new Date(`${$('day').value || today()}T12:00:00`);
+      const localLocale = () => (siteLang === 'te' ? 'te-IN' : siteLang === 'hi' ? 'hi-IN' : 'en-IN');
+      const fmtDate = () => new Intl.DateTimeFormat(localLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(chosenDate());
+      const weekday = () => new Intl.DateTimeFormat(localLocale(), { weekday: 'long' }).format(chosenDate());
+
+      function buildPrompt() {
+        const isTe = siteLang === 'te';
+        const signNames = SIGNS.map((s) => (isTe ? s[0] : s[3])).join(', ');
+        const langDesc = isTe
+          ? 'Simple, clear, natural Telugu (తెలుగు), like Telugu newspaper daily horoscopes.'
+          : siteLang === 'hi'
+            ? 'Simple, clear Hindi (Devanagari).'
+            : 'Clear, engaging English.';
+        const luckyLine = isTe ? '**శుభ రంగు:** … | **శుభ సంఖ్య:** …' : '**Lucky colour:** … | **Lucky number:** …';
+        return `You are an experienced astrology writer. Write the daily horoscope for "${site}" for ${weekday()}, ${fmtDate()}.
+
+Rules:
+- Language: ${langDesc}
+- Cover all 12 signs in this exact order: ${signNames}.
+- For each sign, write 3–4 short sentences covering work/business, finances, family/relationships, and health.
+- Keep the tone positive and balanced. Do not make frightening predictions or give medical, legal, or financial investment advice.
+
+Reply in this EXACT format with no intro or outro text:
+
+## ${isTe ? SIGNS[0][0] : SIGNS[0][3]} (Aries)
+(3–4 sentences)
+${luckyLine}
+
+## ${isTe ? SIGNS[1][0] : SIGNS[1][3]} (Taurus)
+(3–4 sentences)
+${luckyLine}
+
+…and so on through Pisces.`;
+      }
+
+      function refreshPrompt() {
+        $('prompt').value = buildPrompt();
+        $('copy-status').textContent = '';
+        if ($('answer').value.trim()) $('answer').dispatchEvent(new Event('input'));
+      }
+
+      fetch('../app/v1/home.json', { cache: 'no-cache' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((home) => {
+          if (home?.site?.title) site = home.site.title;
+          if (home?.site?.language) siteLang = home.site.language;
+          if (home?.site?.timezone) timeZone = home.site.timezone;
+          if (home?.categories) categories = home.categories;
+          $('day').value = today();
+          refreshPrompt();
+        })
+        .catch(() => refreshPrompt());
+      $('day').value = today();
+      $('day').addEventListener('change', refreshPrompt);
+      refreshPrompt();
+
+      async function copyText(text, statusEl, msg) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const t = document.createElement('textarea');
+          t.value = text;
+          document.body.append(t);
+          t.select();
+          document.execCommand('copy');
+          t.remove();
+        }
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.className = 'status ok';
+        }
+      }
+
+      $('copy-prompt').addEventListener('click', () =>
+        copyText($('prompt').value, $('copy-status'), '✓ Copied — now paste into ChatGPT or Gemini and send.'),
+      );
+
+      function signOf(line) {
+        const bare = line
+          .replace(/[#*_>`]/g, '')
+          .replace(/^[\s\d.)-]+/, '')
+          .replace(/[♈-♓️]/g, '')
+          .trim();
+        if (!bare || bare.length > 40) return -1;
+        return SIGNS.findIndex((names) => names.some((n) => bare.toLowerCase().startsWith(n.toLowerCase())));
+      }
+
+      function readAnswer(text) {
+        const lines = text.replace(/\r/g, '').split('\n');
+        const parts = [];
+        let current = null;
+        for (const line of lines) {
+          const i = signOf(line);
+          if (i >= 0 && !parts.some((p) => p.index === i)) {
+            current = { index: i, lines: [] };
+            parts.push(current);
+          } else if (current) current.lines.push(line);
+        }
+        const last = parts[parts.length - 1];
+        if (last) {
+          const end = last.lines.findIndex((l) => /శుభ\s*(సంఖ్య|రంగు)|Lucky\s*(number|colou?r)|शुभ\s*अंक|शुभ\s*रंग/i.test(l));
+          if (end >= 0) last.lines = last.lines.slice(0, end + 1);
+        }
+        parts.sort((a, b) => a.index - b.index);
+        const body = parts
+          .map((p) => {
+            const label = siteLang === 'te' ? `${SIGNS[p.index][0]} (${SIGNS[p.index][3]})` : SIGNS[p.index][3];
+            const content = p.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+            return `## ${label}\n\n${content}`;
+          })
+          .join('\n\n');
+        return { body, found: new Set(parts.filter((p) => p.lines.join('').trim()).map((p) => p.index)) };
+      }
+
+      function pickCategory() {
+        return (
+          categories.find((c) => c.id === 'rashifal' || c.id === 'horoscope') ||
+          categories.find((c) => /రాశిఫలాలు|రాశి|horoscope|राशिफल/i.test(c.name))
+        );
+      }
+
+      function showSigns(found) {
+        $('signs').replaceChildren(
+          ...SIGNS.map((names, i) => {
+            const el = document.createElement('span');
+            el.className = 'sign' + (found.has(i) ? ' found' : '');
+            el.textContent = (found.has(i) ? '✓ ' : '✗ ') + (siteLang === 'te' ? names[0] : names[3]);
+            return el;
+          }),
+        );
+      }
+
+      function showFields(s) {
+        const rows = [
+          ['Headline', s.title],
+          ['Summary', s.excerpt],
+          ['Section', s.categoryName ? `${s.categoryName} (${s.category})` : ''],
+          ['Tags', s.tags.join(', ')],
+          ['Horoscope', s.body],
+        ];
+        $('fields').replaceChildren(
+          ...rows.map(([label, value]) => {
+            const el = document.createElement('div');
+            el.className = 'field';
+            el.innerHTML = '<div class="field__head"><span></span><button type="button">Copy</button></div><div class="field__value"></div>';
+            el.querySelector('span').textContent = label;
+            el.querySelector('.field__value').textContent = value || '—';
+            el.querySelector('button').addEventListener('click', (e) => copyText(value || '', null).then(() => (e.target.textContent = '✓ Copied')));
+            return el;
+          }),
+        );
+        $('fields').hidden = false;
+      }
+
+      $('answer').addEventListener('input', () => {
+        const text = $('answer').value.trim();
+        const status = $('parse-status');
+        story = null;
+        $('fill').disabled = true;
+        $('fields').hidden = true;
+        $('signs').replaceChildren();
+        if (!text) return (status.textContent = '');
+        const { body, found } = readAnswer(text);
+        showSigns(found);
+        const missing = SIGNS.filter((_, i) => !found.has(i)).map((s) => (siteLang === 'te' ? s[0] : s[3]));
+        if (missing.length) {
+          status.className = 'status bad';
+          status.textContent =
+            missing.length === 12
+              ? 'No zodiac signs were detected. Copy the full reply using the AI Copy button and paste again.'
+              : `Missing signs: ${missing.join(', ')}. Ask the AI to include those in the same format and paste again.`;
+          return;
+        }
+        const cat = pickCategory();
+        const warnings = [];
+        if (categories.length && !cat) warnings.push('No horoscope/rashifal section found — please pick a section in the editor.');
+        const isTe = siteLang === 'te';
+        story = {
+          title: isTe ? `నేటి రాశి ఫలాలు ${fmtDate()}: మేషం నుండి మీనం వరకు మీ రాశి ఎలా ఉందంటే..` : `Daily Horoscope ${fmtDate()}: Aries to Pisces`,
+          excerpt: isTe ? `${weekday()}, ${fmtDate()} — మొత్తం 12 రాశుల దినఫలాలు, శుభ రంగు మరియు శుభ సంఖ్య.` : `${weekday()}, ${fmtDate()} — Daily predictions for all 12 zodiac signs.`,
+          category: cat?.id ?? (categories.length ? '' : 'rashifal'),
+          categoryName: cat?.name ?? '',
+          tags: isTe ? ['రాశి ఫలాలు', 'జ్యోతిష్యం', 'నేటి రాశి ఫలాలు'] : ['Horoscope', 'Astrology', 'Daily Horoscope'],
+          body: isTe ? `${body}\n\n*గమనిక: ఈ రాశి ఫలాలు జ్యోతిష్య అంచనాలపై ఆధారపడి ఉంటాయి.*` : `${body}\n\n*Note: These predictions are for informational purposes only.*`,
+        };
+        status.className = 'status ok';
+        status.innerHTML = '✓ Horoscope ready — review below.' + warnings.map((w) => `<br><span class="warn">⚠ ${w}</span>`).join('');
+        showFields(story);
+        $('fill').disabled = false;
+      });
+
+      $('fill').addEventListener('click', () => {
+        if (!story) return;
+        const fields = { title: story.title, excerpt: story.excerpt, category: story.category, tags: story.tags.join(','), body: story.body };
+        const query = Object.entries(fields)
+          .filter(([, v]) => v)
+          .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+          .join('&');
+        location.href = `./#/collections/articles/new?${query}`;
+      });
+    </script>
+  </body>
+</html>
