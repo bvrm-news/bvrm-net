@@ -1,3 +1,14 @@
 {
-  "ads": []
+  "ads": [
+    {
+      "name": "BVRM.net",
+      "active": true,
+      "placement": "top",
+      "order": null,
+      "slide": false,
+      "image": "/uploads/bvrm . net (4) w.webp",
+      "link": "",
+      "code": ""
+    }
+  ]
 }
