@@ -1,0 +1,140 @@
+---
+import StoryPhotos from '../../components/StoryPhotos.astro';
+import StoryAudio from '../../components/StoryAudio.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import Avatar from '../../components/Avatar.astro';
+import CoverImage from '../../components/CoverImage.astro';
+import SectionHeader from '../../components/SectionHeader.astro';
+import ShareBar from '../../components/ShareBar.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import YouTube from '../../components/YouTube.astro';
+import { authorUrl, categoryUrl, formatDateTime, settings, tagUrl } from '../../lib/content';
+import { t } from '../../lib/i18n';
+import type { StoryPageProps } from '../../lib/story';
+
+type Props = StoryPageProps;
+const { article, Content, category, author, cover, videoId, fbVideo, pageUrl, ratio, related, shareImage, minutes } = Astro.props;
+const { data } = article;
+---
+
+<div class="progress" aria-hidden="true"></div>
+
+<article class="story" style={`--cat:${category.color}`}>
+  <div data-pagefind-body>
+    {shareImage && <span hidden data-pagefind-meta={`image:${shareImage}`}></span>}
+    <span hidden data-pagefind-filter="Section">{category.name}</span>
+
+    <header class="container story__header">
+      <div class="story__kicker" data-pagefind-ignore>
+        {data.draft && <span class="flag flag--draft">{t('draft')}</span>}
+        {data.breaking && <span class="flag">{t('breaking')}</span>}
+        {videoId && <span class="flag flag--video">{t('video')}</span>}
+        <a class="kicker" href={categoryUrl(category.id)}>{category.name}</a>
+      </div>
+      <h1 class="story__title" data-pagefind-meta="title">{data.title}</h1>
+      {data.excerpt && <p class="story__dek">{data.excerpt}</p>}
+      <div class="byline" data-pagefind-ignore>
+        <div class="byline__who">
+          {author && <Avatar author={author} />}
+          <div>
+            {
+              author ? (
+                <a class="byline__name" href={authorUrl(author.id)}>{t('by', { name: author.name })}</a>
+              ) : (
+                <span class="byline__name">{t('desk', { site: settings.site_title })}</span>
+              )
+            }
+            <p class="meta">
+              <time datetime={data.date.toISOString()}>{formatDateTime(data.date)}</time>
+              <span>{t('minRead', { n: minutes })}</span>
+            </p>
+          </div>
+        </div>
+        <ShareBar url={pageUrl} title={data.title} />
+      </div>
+    </header>
+
+    {
+      videoId ? (
+        <figure class="story__media">
+          <YouTube id={videoId} title={data.title} poster={cover} eager />
+          {data.cover_caption && <figcaption>{data.cover_caption}</figcaption>}
+        </figure>
+      ) : fbVideo ? (
+        <figure class="story__media">
+          <div class="fb-embed" data-url={fbVideo} data-label={t('watchOnFacebook')} />
+          {data.cover_caption && <figcaption>{data.cover_caption}</figcaption>}
+        </figure>
+      ) : (
+        cover && (
+          <figure class="story__media">
+            <CoverImage
+              image={cover}
+              alt={data.cover_alt ?? ''}
+              ratio={ratio}
+              eager
+              sizes="(min-width: 1180px) 1180px, 100vw"
+              widths={[640, 960, 1280, 1600, 2000]}
+            />
+            {data.cover_caption && <figcaption>{data.cover_caption}</figcaption>}
+          </figure>
+        )
+      )
+    }
+
+    <div class="container story__body">
+      <AdSlot place="story" />
+
+      <StoryAudio article={article} />
+
+      <div class="prose prose--dropcap">
+        <Content />
+      </div>
+
+      <StoryPhotos article={article} />
+
+      <AdSlot place="after-story" />
+    </div>
+  </div>
+
+  <footer class="container story__footer">
+    {
+      data.tags.length > 0 && (
+        <ul class="tags" aria-label={t('topics')}>
+          {data.tags.map((tag) => (
+            <li><a class="tag" href={tagUrl(tag)}>{tag}</a></li>
+          ))}
+        </ul>
+      )
+    }
+    <div class="story__share">
+      <span>{t('shareStory')}</span>
+      <ShareBar url={pageUrl} title={data.title} />
+    </div>
+    {
+      author && (author.bio || author.role) && (
+        <div class="author-box">
+          <Avatar author={author} size={56} />
+          <div>
+            <a class="author-box__name" href={authorUrl(author.id)}>{author.name}</a>
+            {author.role && <p class="author-box__role">{author.role}</p>}
+            {author.bio && <p class="author-box__bio">{author.bio}</p>}
+          </div>
+        </div>
+      )
+    }
+  </footer>
+</article>
+
+{
+  related.length > 0 && (
+    <section class="container related" aria-labelledby="related-title">
+      <SectionHeader title={t('moreFrom', { name: category.name })} href={categoryUrl(category.id)} color={category.color} id="related-title" />
+      <div class="grid grid--4">
+        {related.map((a) => (
+          <StoryCard article={a} sizes="(min-width: 1320px) 300px, (min-width: 1080px) 23vw, (min-width: 560px) 45vw, 38vw" />
+        ))}
+      </div>
+    </section>
+  )
+}

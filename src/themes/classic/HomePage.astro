@@ -1,0 +1,217 @@
+---
+import AdSlot from '../../components/AdSlot.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import SectionHeader from '../../components/SectionHeader.astro';
+import WebStoryCard from '../../components/WebStoryCard.astro';
+import YouTube from '../../components/YouTube.astro';
+import {
+  articleUrl,
+  categoryUrl,
+  coverOf,
+  excerptOf,
+  formatShortDate,
+  formatTime,
+  getArticles,
+  getCategory,
+  getTopCategories,
+  getWebStories,
+  inCategory,
+  settings,
+  hasVideo,
+  resolveFacebookUrl,
+  youtubeId,
+  type Article,
+} from '../../lib/content';
+import { t } from '../../lib/i18n';
+import { url } from '../../lib/url';
+
+const articles = await getArticles();
+
+// Each story appears once in the upper half of the page.
+const shown = new Set<string>();
+function take(pool: Article[], n: number): Article[] {
+  const out: Article[] = [];
+  for (const a of pool) {
+    if (out.length === n) break;
+    if (!shown.has(a.id)) {
+      out.push(a);
+      shown.add(a.id);
+    }
+  }
+  return out;
+}
+
+const featured = articles.filter((a) => a.data.featured);
+const [lead] = take([...featured, ...articles], 1);
+const side = take([...featured, ...articles], 2);
+const latest = articles.filter((a) => a !== lead).slice(0, 7);
+const top = take(articles, 4);
+
+const videos = articles.filter((a) => hasVideo(a.data));
+const [mainVideo, ...moreVideos] = videos;
+const fbFeature = mainVideo ? await resolveFacebookUrl(mainVideo.data.facebook) : undefined;
+const mainVideoCategory = mainVideo && (await getCategory(mainVideo.data.category));
+const picks = featured.filter((a) => a !== lead).slice(0, 4);
+const webStories = (await getWebStories()).slice(0, 10);
+
+const sections = await Promise.all(
+  (await getTopCategories()).map(async (category) => {
+    const match = await inCategory(category.id);
+    const inCat = articles.filter(match);
+    const ordered = [...inCat.filter((a) => !shown.has(a.id)), ...inCat.filter((a) => shown.has(a.id))];
+    return { category, stories: ordered.slice(0, 4) };
+  }),
+).then((list) => list.filter((s) => s.stories.length > 0));
+
+const stamp = (d: Date) => (Date.now() - d.valueOf() < 86_400_000 ? formatTime(d) : formatShortDate(d));
+---
+
+<h1 class="visually-hidden">{settings.site_title}: {t('topStories')}</h1>
+{
+  !lead ? (
+    <div class="container empty">
+      <p>{t('noStories')}</p>
+      <p>{t('publishFirst')}</p>
+    </div>
+  ) : (
+    <>
+      <section class="container hero" aria-label={t('topStories')}>
+        <div class="hero__lead">
+          <StoryCard
+            article={lead}
+            variant="lead"
+            heading="h2"
+            excerpt
+            eager
+            sizes="(min-width: 1320px) 640px, (min-width: 1080px) 48vw, (min-width: 720px) 60vw, 100vw"
+          />
+        </div>
+        <div class="hero__side">
+          {side.map((a) => (
+            <StoryCard article={a} variant="stack" excerpt sizes="(min-width: 1080px) 300px, (min-width: 720px) 50vw, 100vw" />
+          ))}
+        </div>
+        <aside class="hero__latest" aria-labelledby="latest-title">
+          <h2 class="latest-head" id="latest-title">
+            <span class="live-dot" />
+            {t('latest')}
+          </h2>
+          <ol class="latest-list">
+            {latest.map((a) => (
+              <li class="latest-list__item">
+                <time class="latest-list__time" datetime={a.data.date.toISOString()}>
+                  {stamp(a.data.date)}
+                </time>
+                <h3 class="latest-list__title">
+                  <a href={articleUrl(a)}>{a.data.title}</a>
+                </h3>
+              </li>
+            ))}
+          </ol>
+          <a class="arrow-link" href={url('latest/')}>
+            {t('allLatest')} <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      </section>
+
+      {top.length > 0 && (
+        <section class="container section" aria-labelledby="top-title">
+          <SectionHeader title={t('topStories')} href={url('latest/')} more={t('allNews')} id="top-title" />
+          <div class="grid grid--4">
+            {top.map((a) => (
+              <StoryCard article={a} sizes="(min-width: 1320px) 300px, (min-width: 1080px) 23vw, (min-width: 560px) 45vw, 38vw" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {mainVideo && mainVideoCategory && (
+        <AdSlot place="home" class="container" />
+
+        <section class="band" aria-labelledby="watch-title">
+          <div class="container">
+            <SectionHeader title={t('watch')} href={url('videos/')} more={t('allVideos')} id="watch-title" />
+            <div class="band__grid">
+              <div class="band__main" style={`--cat:${mainVideoCategory.color}`}>
+                {youtubeId(mainVideo.data.youtube) ? (
+            <YouTube id={youtubeId(mainVideo.data.youtube)!} title={mainVideo.data.title} poster={coverOf(mainVideo)} />
+          ) : (
+            <div class="fb-embed" data-url={fbFeature} />
+          )}
+                <div class="band__caption">
+                  <a class="kicker" href={categoryUrl(mainVideoCategory.id)}>
+                    {mainVideoCategory.name}
+                  </a>
+                  <h3 class="band__title">
+                    <a href={articleUrl(mainVideo)}>{mainVideo.data.title}</a>
+                  </h3>
+                  <p class="band__excerpt">{excerptOf(mainVideo)}</p>
+                </div>
+              </div>
+              {moreVideos.length > 0 && (
+                <div class="band__list">
+                  {moreVideos.slice(0, 4).map((a) => (
+                    <StoryCard article={a} variant="row" ratio="16 / 9" sizes="180px" />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {webStories.length > 0 && (
+        <section class="container section" aria-labelledby="ws-title">
+          <SectionHeader title={t('webStories')} href={url('web-stories/')} id="ws-title" />
+          <div class="ws-strip">
+            {webStories.map((s) => (
+              <WebStoryCard story={s} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {picks.length >= 2 && (
+        <section class="container section" aria-labelledby="picks-title">
+          <SectionHeader title={t('editorsPicks')} id="picks-title" />
+          <ol class="picks">
+            {picks.map((a, i) => (
+              <li class="picks__item">
+                <span class="picks__num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <StoryCard article={a} variant="text" image={false} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {sections.map(({ category, stories }) => {
+        const [main, second, ...rest] = stories;
+        return (
+          <section class="container section" aria-labelledby={`sec-${category.id}`}>
+            <SectionHeader title={category.name} href={categoryUrl(category.id)} color={category.color} id={`sec-${category.id}`} />
+            <div class="cat-grid">
+              <div class="cat-grid__col">
+                <StoryCard article={main} variant="stack" excerpt ratio="16 / 10" sizes="(min-width: 1080px) 620px, 100vw" />
+              </div>
+              {second && (
+                <div class="cat-grid__col">
+                  <StoryCard article={second} sizes="(min-width: 1080px) 300px, (min-width: 640px) 45vw, 38vw" />
+                </div>
+              )}
+              {rest.length > 0 && (
+                <div class="cat-grid__col">
+                  {rest.map((a) => (
+                    <StoryCard article={a} variant="text" image={false} excerpt />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  )
+}

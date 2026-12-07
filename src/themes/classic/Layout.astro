@@ -1,0 +1,73 @@
+---
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/noto-sans-devanagari';
+import '../../styles/base.css';
+import './theme.css';
+import AdSlot from '../../components/AdSlot.astro';
+import AgencyCredit from '../../components/AgencyCredit.astro';
+import AudioDock from '../../components/AudioDock.astro';
+import VisitorCounter from '../../components/VisitorCounter.astro';
+import InstallApp from '../../components/InstallApp.astro';
+import SubscribePopup from '../../components/SubscribePopup.astro';
+import DemoBar from '../../components/DemoBar.astro';
+import Head from '../../components/Head.astro';
+import Ticker from '../../components/Ticker.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { brandColor, settings } from '../../lib/content';
+import { lang, t } from '../../lib/i18n';
+import type { LayoutProps } from '../../lib/types';
+
+type Props = LayoutProps;
+const { activeNav, ...head } = Astro.props;
+// The breaking strip can have its own colour (Settings → ब्रेकिंग पट्टी का रंग), e.g. red on a blue site.
+function tickerVars(hex?: string): string {
+  if (!/^#[0-9a-f]{3,8}$/i.test(hex ?? '')) return '';
+  const h = hex!.replace('#', '');
+  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h.slice(0, 6);
+  const [r, g, b] = [0, 2, 4]
+    .map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45;
+  return `--ticker:${hex};--on-ticker:${light ? '#111' : '#fff'};`;
+}
+const tickerStyle = tickerVars((settings as { ticker_color?: string }).ticker_color);
+---
+
+<!doctype html>
+<html
+  lang={lang}
+  data-locale={settings.locale}
+  data-tz={settings.timezone}
+  data-protect={(settings as { protect_content?: boolean }).protect_content ? '' : undefined}
+  style={`${brandColor ? `--brand:${brandColor};` : ''}${tickerStyle}` || undefined}
+>
+  <head>
+    <Head {...head} />
+    <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t('skip')}</a>
+    <DemoBar />
+    <Header active={activeNav} />
+    <Ticker />
+    <AdSlot place="top" class="container" />
+    <main id="main">
+      <slot />
+    </main>
+    <AdSlot place="bottom" class="container" />
+    <Footer />
+    <VisitorCounter />
+    <AgencyCredit />
+    <InstallApp />
+    <SubscribePopup />
+    <AudioDock />
+    <script>
+      import '../../scripts/site.ts';
+    </script>
+  </body>
+</html>

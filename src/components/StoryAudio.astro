@@ -1,0 +1,135 @@
+---
+// "खबर सुनें" on the story page, above the story text.
+// - An uploaded MP3 (or a direct audio link): a player card whose button plays the story in the site's
+//   bottom player bar (AudioDock.astro), which keeps playing while the reader scrolls.
+// - A Google Drive link: Drive refuses to let other websites play its files (see src/lib/audio.ts), so
+//   Drive's own player opens on tap, with a link to the file underneath.
+import AudioButton from './AudioButton.astro';
+import { getCategory, type Article } from '../lib/content';
+import { audioOf } from '../lib/audio';
+import { t } from '../lib/i18n';
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+const data = article.data as typeof article.data & { audio?: string | null; audio_file?: string | null };
+const audio = audioOf(data);
+const color = audio ? (await getCategory(data.category)).color : '';
+---
+
+{
+  audio?.play && (
+    <div class="aud-card" style={`--cat:${color}`} data-pagefind-ignore>
+      <span class="aud-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3a7 7 0 0 0-7 7v6a3 3 0 0 0 3 3h1v-7H7v-2a5 5 0 0 1 10 0v2h-2v7h1a3 3 0 0 0 3-3v-6a7 7 0 0 0-7-7z" />
+        </svg>
+      </span>
+      <div class="aud-card__text">
+        <span class="aud-card__kicker">{t('audioKicker')}</span>
+        <span class="aud-card__hint">{t('audioHint')}</span>
+      </div>
+      <AudioButton article={article} variant="big" />
+    </div>
+  )
+}
+{
+  !audio?.play && audio?.drive && (
+    <div class="aud-drive" style={`--cat:${color}`} data-drive-audio data-preview={audio.drive.preview} data-pagefind-ignore>
+      <button type="button" class="aud-btn aud-btn--big" data-drive-open>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <span>{t('listenNews')}</span>
+      </button>
+      <a class="aud-drive__link" href={audio.drive.open} target="_blank" rel="noopener">
+        {t('audioTrouble')}
+      </a>
+    </div>
+  )
+}
+
+<script>
+  // Drive audio: Drive's own player, loaded only when the reader asks for it. (Runs again after a page
+  // change without reload, see Head.astro.)
+  function setUpDrive() {
+  document.querySelectorAll<HTMLElement>('[data-drive-audio]').forEach((box) => {
+    box.querySelector('[data-drive-open]')?.addEventListener('click', (e) => {
+      const frame = document.createElement('iframe');
+      frame.src = box.dataset.preview ?? '';
+      frame.title = (e.currentTarget as HTMLElement).textContent?.trim() || 'Audio';
+      frame.allow = 'autoplay';
+      frame.className = 'aud-drive__frame';
+      (e.currentTarget as HTMLElement).replaceWith(frame);
+    });
+  });
+  }
+  setUpDrive();
+  document.addEventListener('astro:after-swap', setUpDrive);
+</script>
+
+<style>
+  .aud-card {
+    --aud: var(--cat, var(--accent, #f97316));
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.9rem 1rem;
+    margin: 0 0 1.5rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: #121214;
+    color: #f4f4f5;
+    border-left: 5px solid var(--aud);
+  }
+  .aud-card__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--aud);
+  }
+  .aud-card__icon svg {
+    width: 24px;
+    height: 24px;
+    fill: #fff;
+  }
+  .aud-card__text {
+    flex: 1;
+    min-width: 10rem;
+    display: grid;
+    gap: 2px;
+  }
+  .aud-card__kicker {
+    font: 800 0.78rem/1.2 var(--font-ui, system-ui, sans-serif);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--aud);
+  }
+  .aud-card__hint {
+    font-size: 0.92rem;
+    color: #d4d4d8;
+  }
+  .aud-drive {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    margin: 0 0 1.5rem;
+  }
+  .aud-drive__frame {
+    width: 100%;
+    max-width: 34rem;
+    height: 64px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--sunk, #f2f2f2);
+  }
+  .aud-drive__link {
+    font-size: 0.85rem;
+    color: var(--ink-3, #666);
+  }
+</style>

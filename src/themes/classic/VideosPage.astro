@@ -1,0 +1,57 @@
+---
+import StoryCard from '../../components/StoryCard.astro';
+import YouTube from '../../components/YouTube.astro';
+import { articleUrl, categoryUrl, coverOf, excerptOf, getArticles, getCategory, hasVideo, resolveFacebookUrl, youtubeId } from '../../lib/content';
+import { t } from '../../lib/i18n';
+
+// Any story with a YouTube or Facebook video link appears here automatically.
+const videos = (await getArticles()).filter((a) => hasVideo(a.data));
+const [feature, ...rest] = videos;
+const fbFeature = feature ? await resolveFacebookUrl(feature.data.facebook) : undefined;
+const featureCategory = feature && (await getCategory(feature.data.category));
+---
+
+<section class="band band--flush">
+  <div class="container">
+    <header class="page-head page-head--band">
+      <p class="page-head__eyebrow">{t('watch')}</p>
+      <h1 class="page-head__title">{t('videos')}</h1>
+      <p class="page-head__desc">{t('videosDesc')}</p>
+    </header>
+    {
+      feature && featureCategory ? (
+        <div class="band__grid band__grid--feature" style={`--cat:${featureCategory.color}`}>
+          {youtubeId(feature.data.youtube) ? (
+            <YouTube id={youtubeId(feature.data.youtube)!} title={feature.data.title} poster={coverOf(feature)} eager />
+          ) : (
+            <div class="fb-embed" data-url={fbFeature} />
+          )}
+          <div class="band__caption">
+            <a class="kicker" href={categoryUrl(featureCategory.id)}>{featureCategory.name}</a>
+            <h2 class="band__title band__title--xl">
+              <a href={articleUrl(feature)}>{feature.data.title}</a>
+            </h2>
+            <p class="band__excerpt">{excerptOf(feature, 240)}</p>
+            <a class="arrow-link" href={articleUrl(feature)}>
+              {t('readFull')} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      ) : (
+        <p class="empty">{t('noVideos')}</p>
+      )
+    }
+  </div>
+</section>
+
+{
+  rest.length > 0 && (
+    <section class="container section" aria-label={t('videos')}>
+      <div class="grid grid--3">
+        {rest.map((a) => (
+          <StoryCard article={a} ratio="16 / 9" excerpt sizes="(min-width: 1320px) 410px, (min-width: 720px) 31vw, (min-width: 560px) 45vw, 38vw" />
+        ))}
+      </div>
+    </section>
+  )
+}

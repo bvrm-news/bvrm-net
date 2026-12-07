@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import { categoryUrl, getTopCategories, settings } from '../../lib/content';
+import { t } from '../../lib/i18n';
+import { url as link } from '../../lib/url';
+import { joinTeam } from '../../lib/join';
+
+const cats = await getTopCategories();
+const join = joinTeam();
+const pages = (await getCollection('pages')).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const labels: Record<string, string> = {
+  x: 'X (Twitter)',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  youtube: 'YouTube',
+  whatsapp: 'WhatsApp',
+};
+const social = Object.entries(settings.social ?? {}).filter(([, url]) => url);
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__top">
+      <a class="wordmark wordmark--footer" href={link()}>{settings.site_title}<span class="wordmark__dot">.</span></a>
+      <p class="footer__tagline">{settings.tagline}</p>
+    </div>
+    <div class="footer__grid">
+      <div>
+        <h2 class="footer__h">{t('sections')}</h2>
+        <ul class="footer__list">
+          {cats.map((c) => <li><a href={categoryUrl(c.id)}>{c.name}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer__h">{t('explore')}</h2>
+        <ul class="footer__list">
+          <li><a href={link('latest/')}>{t('latestNews')}</a></li>
+          <li><a href={link('videos/')}>{t('videos')}</a></li>
+          <li><a href={link('web-stories/')}>{t('webStories')}</a></li>
+          <li><a href={link('search/')}>{t('search')}</a></li>
+          <li><a href={link('rss.xml')}>{t('rss')}</a></li>
+        </ul>
+      </div>
+      {
+        pages.length > 0 && (
+          <div>
+            <h2 class="footer__h">{t('about')}</h2>
+            <ul class="footer__list">
+              {pages.map((p) => <li><a href={link(`${p.id}/`)}>{p.data.title}</a></li>)}
+              {join && <li><a href={link('join-our-team/')}>{join.title || t('joinTeam')}</a></li>}
+            </ul>
+          </div>
+        )
+      }
+      {
+        social.length > 0 && (
+          <div>
+            <h2 class="footer__h">{t('followUs')}</h2>
+            <ul class="footer__list">
+              {social.map(([key, url]) => (
+                <li><a href={url} target="_blank" rel="noopener me">{labels[key] ?? key}</a></li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+    <div class="footer__bottom">
+      <p>{settings.footer_note}</p>
+      <p>© {year} {settings.site_title}</p>
+    </div>
+  </div>
+</footer>

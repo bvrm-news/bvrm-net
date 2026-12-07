@@ -1,0 +1,105 @@
+---
+import Avatar from '../../components/Avatar.astro';
+import Pagination from '../../components/Pagination.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import { categoryUrl, formatDate, formatTime, type Article } from '../../lib/content';
+import { t } from '../../lib/i18n';
+import type { ListPageProps } from '../../lib/story';
+
+type Props = ListPageProps;
+const { mode, title, eyebrow, description, color, stories, page, author, subcategories = [] } = Astro.props;
+
+const first = !page || page.currentPage === 1;
+const heroItems = mode === 'category' && first ? stories.slice(0, 3) : [];
+const [lead, ...heroSide] = heroItems;
+const rest = heroItems.length ? stories.slice(3) : stories;
+
+// "Latest" groups stories by publishing day for a newsroom-style timeline.
+const days = new Map<string, Article[]>();
+if (mode === 'latest') {
+  for (const a of stories) {
+    const key = formatDate(a.data.date);
+    days.set(key, [...(days.get(key) ?? []), a]);
+  }
+}
+const gridSizes = '(min-width: 1320px) 410px, (min-width: 720px) 31vw, (min-width: 560px) 45vw, 38vw';
+---
+
+<div class="container" style={color ? `--cat:${color}` : undefined}>
+  {
+    author ? (
+      <header class="page-head page-head--author">
+        <Avatar author={author} size={88} />
+        <div>
+          <p class="page-head__eyebrow">{author.role || t('contributor')}</p>
+          <h1 class="page-head__title">{author.name}</h1>
+          {author.bio && <p class="page-head__desc">{author.bio}</p>}
+          {author.x && (
+            <a class="arrow-link" href={author.x} target="_blank" rel="noopener">
+              {t('followOnX')} <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+      </header>
+    ) : (
+      <header class="page-head">
+        {eyebrow && <p class="page-head__eyebrow">{eyebrow}</p>}
+        <h1 class="page-head__title">{title}</h1>
+        {description && <p class="page-head__desc">{description}</p>}
+        {subcategories.length > 0 && (
+          <ul class="subnav tags">
+            {subcategories.map((c) => (
+              <li><a class="tag" href={categoryUrl(c.id)}>{c.name}</a></li>
+            ))}
+          </ul>
+        )}
+      </header>
+    )
+  }
+
+  {stories.length === 0 && <p class="empty">{mode === 'category' ? t('noStoriesSection') : t('noStories')}</p>}
+
+  {
+    mode === 'latest' ? (
+      <div class="timeline">
+        {[...days].map(([day, items]) => (
+          <section aria-label={day}>
+            <h2 class="timeline__day">{day}</h2>
+            {items.map((a, i) => (
+              <div class="timeline__item">
+                <time class="timeline__time" datetime={a.data.date.toISOString()}>
+                  {formatTime(a.data.date)}
+                </time>
+                <StoryCard article={a} variant="row" excerpt eager={first && i < 2} sizes="220px" />
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    ) : (
+      <>
+        {lead && (
+          <div class="cat-hero">
+            <StoryCard article={lead} variant="lead" heading="h2" excerpt eager sizes="(min-width: 1320px) 780px, (min-width: 900px) 60vw, 100vw" />
+            {heroSide.length > 0 && (
+              <div class="cat-hero__side">
+                {heroSide.map((a) => (
+                  <StoryCard article={a} variant="stack" excerpt sizes="(min-width: 900px) 420px, 100vw" />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {rest.length > 0 && (
+          <div class="grid grid--3">
+            {rest.map((a) => (
+              <StoryCard article={a} excerpt sizes={gridSizes} />
+            ))}
+          </div>
+        )}
+      </>
+    )
+  }
+
+  {page && <Pagination page={page} />}
+</div>

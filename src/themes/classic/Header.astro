@@ -1,0 +1,75 @@
+---
+import { categoryUrl, getTopCategories, getWebStories, settings } from '../../lib/content';
+import { t } from '../../lib/i18n';
+import { asset, url } from '../../lib/url';
+
+interface Props {
+  active?: string;
+}
+
+const { active } = Astro.props;
+const cats = await getTopCategories();
+const hasWebStories = (await getWebStories()).length > 0;
+const today = new Intl.DateTimeFormat(settings.locale, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: settings.timezone,
+}).format(new Date());
+const current = (key: string) => (active === key ? 'page' : undefined);
+---
+
+<header class="masthead">
+  <div class="container masthead__row">
+    <div class="masthead__side masthead__side--left">
+      <time class="masthead__date" data-today>{today}</time>
+      <span class="masthead__tagline">{settings.tagline}</span>
+    </div>
+    <a href={url()} class="wordmark" aria-label={`${settings.site_title} — ${t('home')}`}>
+      {settings.logo ? <img src={asset(settings.logo)} alt={settings.site_title} /> : <>{settings.site_title}<span class="wordmark__dot">.</span></>}
+    </a>
+    <div class="masthead__side masthead__side--right">
+      <a href={url('search/')} class="icon-btn" aria-label={t('search')} title={t('search')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      </a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label={t('toggleTheme')} title={t('toggleTheme')}>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"></path></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="nav-sentinel" aria-hidden="true"></div>
+<nav class="nav" aria-label={t('sections')} data-sticky>
+  <div class="container nav__inner">
+    <a href={url()} class="nav__mini" tabindex="-1" aria-hidden="true">{settings.site_title}<span class="wordmark__dot">.</span></a>
+    <ul class="nav__list" data-scroll-active>
+      <li><a class="nav__link" href={url()} aria-current={current('home')}>{t('home')}</a></li>
+      <li><a class="nav__link" href={url('latest/')} aria-current={current('latest')}>{t('latest')}</a></li>
+      {
+        cats.map((c) => (
+          <li>
+            <a class="nav__link" href={categoryUrl(c.id)} style={`--cat:${c.color}`} aria-current={current(c.id)}>
+              {c.name}
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a class="nav__link nav__link--video" href={url('videos/')} aria-current={current('videos')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>{t('videos')}
+        </a>
+      </li>
+      {
+        hasWebStories && (
+          <li>
+            <a class="nav__link" href={url('web-stories/')} aria-current={current('webstories')}>
+              {t('webStories')}
+            </a>
+          </li>
+        )
+      }
+    </ul>
+  </div>
+</nav>
