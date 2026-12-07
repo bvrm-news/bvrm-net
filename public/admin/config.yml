@@ -6,7 +6,7 @@
 
 backend:
   name: github
-  repo: YOUR-GITHUB-USERNAME/news-portal
+  repo: bvrm-news/bvrm-net
   branch: main
 
 site_url: https://bvrm-net.pages.dev
