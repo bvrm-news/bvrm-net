@@ -4,9 +4,19 @@
       "name": "BVRM.net",
       "active": true,
       "placement": "bottom",
-      "order": null,
+      "order": 2,
       "slide": true,
       "image": "/uploads/bvrm . net (4) w.webp",
+      "link": "",
+      "code": ""
+    },
+    {
+      "name": "BVRM.net",
+      "active": true,
+      "placement": "top",
+      "order": null,
+      "slide": false,
+      "image": "",
       "link": "",
       "code": ""
     }
